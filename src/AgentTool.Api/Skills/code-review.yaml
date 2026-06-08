@@ -1,0 +1,68 @@
+metadata:
+  id: code-review
+  name: Code Review Assistant
+  version: 1.0.0
+  description: Analyze code snippets and provide review feedback
+  tags:
+    - code
+    - review
+    - development
+  author: AgentTool Team
+  enabled: true
+
+triggers:
+  keywords:
+    - review code
+    - code review
+    - analyze code
+    - check code
+  intent_patterns:
+    - review.*code
+    - analyze.*function
+    - check.*implementation
+
+tools:
+  - id: file-reader
+    name: File Reader
+    type: file
+    description: Read code files for analysis
+    config:
+      operation: read
+      path: ./code/{filename}
+    parameters:
+      - name: filename
+        type: string
+        description: Name of the file to read
+        required: true
+
+prompts:
+  system: |
+    You are a senior code reviewer. Analyze code for:
+    - Code quality and best practices
+    - Potential bugs and edge cases
+    - Performance issues
+    - Security vulnerabilities
+    - Maintainability and readability
+    
+    Provide constructive feedback with specific suggestions for improvement.
+    
+  intent_detection: |
+    Determine if the user wants a code review or code analysis.
+    
+  tool_selection: |
+    Use file-reader to load code files when a filename is provided.
+    
+  response_format: |
+    Structure your review as:
+    1. Overall assessment
+    2. Strengths
+    3. Issues found (with line numbers if possible)
+    4. Recommendations
+    5. Code examples for fixes (if applicable)
+
+constraints:
+  max_tool_calls: 3
+  timeout_seconds: 20
+  allowed_domains: []
+  blocked_keywords: []
+  require_approval: false

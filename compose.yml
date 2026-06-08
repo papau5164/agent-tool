@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # Backend API
+  api:
+    build:
+      context: ./src/AgentTool.Api
+      dockerfile: Dockerfile
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__Postgres=Host=postgres;Database=agenttool;Username=postgres;Password=postgres
+      - Valkey__Connection=valkey:6379
+      - Qdrant__Host=qdrant
+      - Qdrant__Port=6333
+      - Ollama__Host=http://ollama:11434
+    depends_on:
+      - postgres
+      - valkey
+      - qdrant
+      - ollama
+    networks:
+      - agenttool-network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agenttool
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - agenttool-network
+
+  # Valkey (Redis replacement)
+  valkey:
+    image: valkey/valkey:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey-data:/data
+    networks:
+      - agenttool-network
+
+  # Qdrant Vector Database
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    networks:
+      - agenttool-network
+
+  # Ollama Local LLM
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - agenttool-network
+
+  # User App (React)
+  user-app:
+    build:
+      context: ./web/packages/user-app
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - agenttool-network
+
+  # Admin App (React)
+  admin-app:
+    build:
+      context: ./web/packages/admin-app
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    networks:
+      - agenttool-network
+
+networks:
+  agenttool-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  valkey-data:
+  qdrant-data:
+  ollama-data:

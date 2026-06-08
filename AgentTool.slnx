@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgentTool.Api/AgentTool.Api.csproj" />
+    <Project Path="src/AgentTool.Core/AgentTool.Core.csproj" />
+    <Project Path="src/AgentTool.Desktop/AgentTool.Desktop.csproj" />
+  </Folder>
+</Solution>

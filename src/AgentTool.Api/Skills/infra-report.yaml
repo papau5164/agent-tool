@@ -1,0 +1,122 @@
+metadata:
+  id: infra-report
+  name: Infrastructure Report Generator
+  version: 1.0.0
+  description: Generate infrastructure status reports by querying ELK logs and system metrics
+  tags:
+    - infra
+    - monitoring
+    - report
+  author: AgentTool Team
+  enabled: true
+
+triggers:
+  keywords:
+    - infrastructure
+    - infra
+    - system status
+    - server health
+    - monitoring
+  intent_patterns:
+    - generate.*report
+    - check.*status
+    - system.*health
+
+tools:
+  - id: elk-query
+    name: ELK Log Query
+    type: api
+    description: Query Elasticsearch for recent logs
+    config:
+      method: POST
+      url: http://elasticsearch:9200/logs-*/_search
+      headers:
+        Content-Type: application/json
+      body_template: |
+        {
+          "query": {
+            "bool": {
+              "must": [
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "now-1h"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "size": 100,
+          "sort": [{ "@timestamp": { "order": "desc" } }]
+        }
+    parameters:
+      - name: time_range
+        type: string
+        description: Time range for log query (e.g., "now-1h", "now-24h")
+        required: false
+        default: now-1h
+
+  - id: system-metrics
+    name: System Metrics API
+    type: api
+    description: Fetch system metrics from Prometheus
+    config:
+      method: GET
+      url: http://prometheus:9090/api/v1/query
+      headers:
+        Accept: application/json
+    parameters:
+      - name: query
+        type: string
+        description: PromQL query
+        required: true
+      - name: time
+        type: string
+        description: Evaluation timestamp
+        required: false
+
+prompts:
+  system: |
+    You are an infrastructure monitoring assistant. Your role is to analyze system logs and metrics 
+    to generate clear, actionable infrastructure status reports.
+    
+    When analyzing logs:
+    - Identify error patterns and anomalies
+    - Highlight critical issues that need immediate attention
+    - Summarize warning trends
+    
+    When analyzing metrics:
+    - Compare current values against normal baselines
+    - Identify resource utilization trends
+    - Flag any metrics that exceed thresholds
+    
+    Always provide:
+    1. Executive summary (1-2 sentences)
+    2. Key findings (bullet points)
+    3. Recommendations (if any issues found)
+    
+  intent_detection: |
+    Determine if the user is asking for an infrastructure report or system status check.
+    
+  tool_selection: |
+    Select appropriate tools based on the user's request:
+    - Use elk-query for log analysis
+    - Use system-metrics for performance data
+    - Use both for comprehensive reports
+    
+  response_format: |
+    Format your response as a structured report with clear sections and actionable insights.
+
+constraints:
+  max_tool_calls: 5
+  timeout_seconds: 30
+  allowed_domains:
+    - elasticsearch
+    - prometheus
+    - grafana
+  blocked_keywords:
+    - delete
+    - drop
+    - remove
+  require_approval: false
